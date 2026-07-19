@@ -35,9 +35,10 @@ def get_database_url():
             "DATABASE_URL is missing. Please add your Render PostgreSQL External Database URL to .env"
         )
 
-    if "sslmode=" not in database_url:
-        separator = "&" if "?" in database_url else "?"
-        database_url = f"{database_url}{separator}sslmode=require"
+    # Strip any incorrectly concatenated sslmode (with or without a ? separator)
+    # e.g. "agentmemory_l1n5sslmode=require" → "agentmemory_l1n5"
+    if "sslmode=" in database_url:
+        database_url = database_url.split("sslmode=")[0].rstrip("?&")
 
     return database_url
 
@@ -212,7 +213,8 @@ DATABASE_URL = get_database_url()
 _conn = psycopg.connect(
     DATABASE_URL,
     autocommit=True,
-    row_factory=dict_row
+    row_factory=dict_row,
+    sslmode="require"
 )
 
 checkpointer = PostgresSaver(_conn)
