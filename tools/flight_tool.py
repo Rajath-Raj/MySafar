@@ -13,8 +13,9 @@ os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
 
 API_KEY = os.getenv("AVIATIONSTACK_API_KEY")
 
-
-DEFAULT_ORIGIN_IATA = os.getenv("DEFAULT_ORIGIN_IATA", "COK")
+# Default origin when user says only destination, e.g. "Japan trip"
+# Change this if your default location is not Bangladesh/Dhaka.
+DEFAULT_ORIGIN_IATA = os.getenv("DEFAULT_ORIGIN_IATA", "DAC")
 
 
 BASE_URL = "https://api.aviationstack.com/v1/flights"
@@ -216,7 +217,16 @@ def get_best_airport_for_country(country_code: str):
 
 
 def resolve_location_to_iata(location: str):
-    
+    """
+    Converts country/city/airport/IATA into IATA code.
+
+    Examples:
+    Bangladesh -> DAC
+    Japan -> NRT
+    Dhaka -> DAC
+    Tokyo -> NRT
+    DAC -> DAC
+    """
 
     if not location:
         return None
@@ -311,7 +321,17 @@ def find_location_mentions(query: str):
 
 
 def parse_route(query: str):
-  
+    """
+    Returns:
+    dep_iata, arr_iata
+
+    Can return:
+    None, None  -> global live flights
+    DAC, NRT    -> filtered route
+    DAC, None   -> all flights from DAC
+    None, NRT   -> all flights to NRT
+    """
+
     q = query.strip()
     q_lower = q.lower()
 
@@ -330,6 +350,7 @@ def parse_route(query: str):
     if any(keyword in q_lower for keyword in global_keywords):
         return None, None
 
+    # Direct IATA code route: DAC to NRT
     codes = re.findall(r"\b[A-Z]{3}\b", q)
 
     if len(codes) >= 2:
@@ -512,10 +533,6 @@ def search_flights(query: str, limit: int = 10):
     formatted_flights = [format_flight(flight) for flight in flight_data[:limit]]
 
     return f"{route_info}\n\n" + "\n\n---\n\n".join(formatted_flights)
-
-
-# Alias for consistent naming across tools
-flight_search = search_flights
 
 
 if __name__ == "__main__":
